@@ -14,10 +14,14 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    app_mode: Literal["openai", "demo"] = "demo"
+    app_mode: Literal["demo", "openai", "groq"] = "demo"
     openai_api_key: str | None = None
     embedding_model: str = "text-embedding-3-small"
     answer_model: str = "gpt-4o-mini"
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
+    local_model_cache: Path = Path("./data/models")
     openai_timeout: float = Field(default=60.0, gt=0)
 
     chunk_size: int = Field(default=1000, ge=100, le=8000)
@@ -33,4 +37,6 @@ class Settings(BaseSettings):
             raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE.")
         if self.app_mode == "openai" and not (self.openai_api_key or "").strip():
             raise ValueError("OPENAI_API_KEY is required when APP_MODE=openai.")
+        if self.app_mode == "groq" and not (self.groq_api_key or "").strip():
+            raise ValueError("GROQ_API_KEY is required when APP_MODE=groq.")
         return self

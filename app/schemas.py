@@ -76,13 +76,13 @@ class AskResponse(BaseModel):
     citations: list[Citation]
     matches: list[SearchMatch]
     model: str
-    mode: Literal["openai", "demo"]
+    mode: Literal["demo", "openai", "groq"]
     had_context: bool
 
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
-    mode: Literal["openai", "demo"]
+    mode: Literal["demo", "openai", "groq"]
     embedding_model: str
     answer_model: str
     indexed_documents: int

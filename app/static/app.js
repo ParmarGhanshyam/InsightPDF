@@ -26,6 +26,12 @@ const state = {
   mode: "demo",
 };
 
+const modeLabels = {
+  demo: "Demo mode",
+  groq: "Groq + local embeddings",
+  openai: "OpenAI mode",
+};
+
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
   if (response.status === 204) return null;
@@ -78,7 +84,7 @@ async function loadHealth() {
   try {
     const health = await requestJson("/health");
     state.mode = health.mode;
-    elements.healthBadge.textContent = health.mode === "demo" ? "Demo mode" : "OpenAI mode";
+    elements.healthBadge.textContent = modeLabels[health.mode];
     elements.healthBadge.className = `badge ${health.mode === "demo" ? "badge-warning" : "badge-success"}`;
   } catch (error) {
     elements.healthBadge.textContent = "Service unavailable";
@@ -205,7 +211,8 @@ function renderAnswer(payload) {
   elements.answerArea.classList.remove("is-empty");
   elements.answerEmpty.hidden = true;
   elements.answerContent.hidden = false;
-  elements.answerModel.textContent = payload.mode === "demo" ? "Demo extract" : payload.model;
+  elements.answerModel.textContent =
+    payload.mode === "demo" ? "Demo extract" : payload.mode === "groq" ? "Groq" : payload.model;
   elements.answerModel.className = `badge ${payload.mode === "demo" ? "badge-warning" : "badge-success"}`;
   elements.answerText.textContent = payload.answer;
   elements.citationCount.textContent = `${payload.citations.length} ${payload.citations.length === 1 ? "source" : "sources"}`;

@@ -2,13 +2,14 @@
 
 A production-minded Retrieval-Augmented Generation (RAG) portfolio project that ingests documents, chunks and embeds their text, retrieves relevant passages with FAISS, and generates grounded answers with source citations.
 
-**Stack:** Python · LangChain · OpenAI · FAISS · FastAPI · Docker
+**Stack:** Python · LangChain · Groq / OpenAI · FastEmbed · FAISS · FastAPI · Docker
 
 ## Features
 
 - PDF, TXT, and Markdown ingestion with page-aware PDF metadata
 - Recursive-character and token-based splitting with configurable size and overlap
-- OpenAI embeddings with a deterministic offline demo provider
+- OpenAI or local FastEmbed embeddings with a deterministic offline demo provider
+- Groq or OpenAI answer generation through a shared provider interface
 - Cosine-similarity retrieval using normalized FAISS `IndexFlatIP` vectors
 - Persistent per-document FAISS indexes and JSON metadata
 - Grounded answer generation with passage citations and a relevance threshold
@@ -92,6 +93,22 @@ cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
+## Groq mode (recommended for a Groq API key)
+
+Groq mode uses `llama-3.3-70b-versatile` for real LLM answers and local FastEmbed embeddings, so you do not need an OpenAI key. Set the following in your local `.env`:
+
+```dotenv
+APP_MODE=groq
+GROQ_API_KEY=your_new_groq_key_here
+GROQ_MODEL=openai/gpt-oss-20b
+LOCAL_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+LOCAL_MODEL_CACHE=./data/models
+```
+
+Restart the application. The first document upload downloads the local embedding model and may take a few minutes; later uploads reuse `data/models`. Groq model availability can change, so check the [current Groq model list](https://console.groq.com/docs/models) if you receive a model-not-found error.
+
+Never paste API keys into the browser, source code, screenshots, commits, or chat messages. If a key is exposed, revoke it and generate a replacement.
+
 ## OpenAI mode
 
 Set the following in your local `.env`:
@@ -171,11 +188,15 @@ curl -X DELETE http://127.0.0.1:8000/api/documents/DOCUMENT_ID
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `APP_MODE` | `demo` | `demo` or `openai` |
+| `APP_MODE` | `demo` | `demo`, `groq`, or `openai` |
 | `OPENAI_API_KEY` | empty | Required only in OpenAI mode |
 | `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI embedding model |
 | `ANSWER_MODEL` | `gpt-4o-mini` | OpenAI chat model |
-| `OPENAI_TIMEOUT` | `60` | Provider timeout in seconds |
+| `GROQ_API_KEY` | empty | Required only in Groq mode |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq chat model |
+| `LOCAL_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local FastEmbed model for Groq mode |
+| `LOCAL_MODEL_CACHE` | `./data/models` | Local embedding model cache |
+| `OPENAI_TIMEOUT` | `60` | Hosted provider timeout in seconds |
 | `CHUNK_SIZE` | `1000` | Default characters or tokens per chunk |
 | `CHUNK_OVERLAP` | `150` | Default overlap between chunks |
 | `TOP_K` | `4` | Default number of retrieved passages |
@@ -223,7 +244,7 @@ tests/                       Automated test suite
 
 - **Cosine similarity:** vectors are L2-normalized before insertion into `IndexFlatIP`, so inner product equals cosine similarity.
 - **No pickle:** document metadata and chunks are stored as JSON. Only the FAISS binary index is stored in its native format.
-- **Provider injection:** tests and demo mode avoid external API calls while production uses OpenAI.
+- **Provider injection:** tests avoid external API calls; runtime modes use deterministic demo providers, Groq with local embeddings, or OpenAI embeddings and generation.
 - **Grounded prompting:** retrieved passages are explicitly marked as untrusted data, and the model is instructed to cite only supplied context.
 - **Atomic persistence:** a completed index is moved into place from a staging directory.
 - **Safe browser rendering:** API content is inserted with `textContent`, not raw HTML.
@@ -232,7 +253,8 @@ tests/                       Automated test suite
 
 - This is a single-user application without authentication or per-user isolation.
 - PDF parsing works best on digitally generated PDFs; scanned PDFs need OCR.
-- The demo provider is lexical and extractive, not a true semantic model.
+- The demo provider is lexical and extractive, not a true semantic model. Groq mode uses local semantic embeddings and a hosted LLM.
+- Groq mode downloads the FastEmbed model on first use and requires internet access for both the model download and Groq inference.
 - Retrieval quality should be evaluated on a labeled dataset before production use.
 - Future improvements include OCR, hybrid BM25/vector search, reranking, evaluation dashboards, background jobs, and a managed vector database.
 
