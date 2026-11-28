@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Upload documents and ask grounded questions with source-backed citations."
+    />
+    <title>Document Q&A | RAG Workspace</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="RAG Workspace home">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span>RAG Workspace</span>
+      </a>
+      <nav class="header-links" aria-label="Main navigation">
+        <a href="#workspace">Workspace</a>
+        <a href="/docs" target="_blank" rel="noreferrer">API docs</a>
+        <span id="healthBadge" class="badge badge-neutral">Checking service</span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="pageTitle">
+        <div>
+          <p class="eyebrow">Retrieval-augmented generation</p>
+          <h1 id="pageTitle">Answers grounded in your documents.</h1>
+          <p class="hero-copy">
+            Upload a PDF, text file, or Markdown document. Ask a question and inspect
+            the retrieved passages behind every cited answer.
+          </p>
+        </div>
+        <div class="pipeline" aria-label="RAG processing pipeline">
+          <span>Ingest</span><i aria-hidden="true">→</i><span>Chunk</span
+          ><i aria-hidden="true">→</i><span>Embed</span><i aria-hidden="true">→</i>
+          <span>Retrieve</span><i aria-hidden="true">→</i><span>Answer</span>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace" aria-label="Document question answering workspace">
+        <aside class="panel upload-panel">
+          <div class="panel-heading">
+            <p class="step-label">01 / Index</p>
+            <h2>Add a document</h2>
+            <p>Choose how the document should be split before embedding.</p>
+          </div>
+
+          <form id="uploadForm" class="stacked-form">
+            <label class="field-label" for="documentFile">Document</label>
+            <input
+              id="documentFile"
+              name="file"
+              type="file"
+              accept=".pdf,.txt,.md,text/plain,text/markdown,application/pdf"
+              required
+            />
+            <p class="field-help">PDF, TXT, or MD. Maximum size is configured on the server.</p>
+
+            <label class="field-label" for="splitter">Splitting strategy</label>
+            <select id="splitter" name="splitter">
+              <option value="recursive_character">Recursive character</option>
+              <option value="token">Token-based</option>
+            </select>
+
+            <div class="field-grid">
+              <div>
+                <label class="field-label" for="chunkSize">Chunk size</label>
+                <input
+                  id="chunkSize"
+                  name="chunk_size"
+                  type="number"
+                  min="100"
+                  max="8000"
+                  placeholder="Server default"
+                />
+              </div>
+              <div>
+                <label class="field-label" for="chunkOverlap">Overlap</label>
+                <input
+                  id="chunkOverlap"
+                  name="chunk_overlap"
+                  type="number"
+                  min="0"
+                  max="4000"
+                  placeholder="Server default"
+                />
+              </div>
+            </div>
+
+            <button id="uploadButton" class="button button-primary" type="submit">
+              Index document
+            </button>
+          </form>
+          <p id="uploadStatus" class="status-message" role="status" aria-live="polite"></p>
+        </aside>
+
+        <div class="panel qa-panel">
+          <div class="panel-heading qa-heading">
+            <div>
+              <p class="step-label">02 / Ask</p>
+              <h2>Query your knowledge base</h2>
+            </div>
+            <button id="refreshButton" class="button button-quiet" type="button">
+              Refresh
+            </button>
+          </div>
+
+          <div class="document-toolbar">
+            <div class="document-picker">
+              <label class="field-label" for="documentSelect">Active document</label>
+              <select id="documentSelect" aria-describedby="documentMeta">
+                <option value="">No documents indexed</option>
+              </select>
+            </div>
+            <button id="deleteButton" class="button button-danger" type="button" disabled>
+              Delete
+            </button>
+          </div>
+          <p id="documentMeta" class="document-meta">Upload a document to begin.</p>
+
+          <form id="askForm" class="question-form">
+            <label class="field-label" for="question">Your question</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="4"
+              maxlength="1000"
+              placeholder="For example: What are the main benefits described in this document?"
+              required
+              disabled
+            ></textarea>
+            <div class="question-actions">
+              <span class="field-help">Answers use only retrieved document context.</span>
+              <button id="askButton" class="button button-primary" type="submit" disabled>
+                Ask document
+              </button>
+            </div>
+          </form>
+
+          <div id="answerArea" class="answer-area" aria-live="polite">
+            <div id="answerEmpty" class="empty-state">
+              <span class="empty-icon" aria-hidden="true">?</span>
+              <h3>No answer yet</h3>
+              <p>Select an indexed document and ask a question to see a grounded response.</p>
+            </div>
+
+            <div id="answerContent" class="answer-content" hidden>
+              <div class="answer-heading">
+                <div>
+                  <p class="step-label">Grounded response</p>
+                  <h3>Answer</h3>
+                </div>
+                <span id="answerModel" class="badge badge-neutral"></span>
+              </div>
+              <p id="answerText" class="answer-text"></p>
+              <div class="citation-heading">
+                <h4>Source passages</h4>
+                <span id="citationCount" class="badge badge-neutral">0 sources</span>
+              </div>
+              <div id="citations" class="citation-list"></div>
+            </div>
+          </div>
+          <p id="askStatus" class="status-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="feature-strip" aria-label="System capabilities">
+        <article>
+          <span class="feature-number">01</span>
+          <h3>Semantic retrieval</h3>
+          <p>Vector embeddings and cosine similarity surface the most relevant passages.</p>
+        </article>
+        <article>
+          <span class="feature-number">02</span>
+          <h3>Source citations</h3>
+          <p>Every response includes the source file, page, chunk, and similarity score.</p>
+        </article>
+        <article>
+          <span class="feature-number">03</span>
+          <h3>Inspectable pipeline</h3>
+          <p>Use the search endpoint to evaluate retrieval independently from generation.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>End-to-End RAG Document Q&A</span>
+      <span>FastAPI · LangChain · FAISS · OpenAI</span>
+    </footer>
+  </body>
+</html>
